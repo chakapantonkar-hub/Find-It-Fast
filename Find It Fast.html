@@ -1,0 +1,296 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Find It Fast</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap">
+<style>
+/* Layout: search + results on the left, store floor plan with route on the right; stacks on phones. */
+:root {
+  --bg: #EAF0F0;
+  --surface: #FFFFFF;
+  --ink: #12272B;
+  --muted: #4F6568;
+  --line: #CFDADB;
+  --accent: #0B6F6A;
+  --on-accent: #FFFFFF;
+  --pin: #F2A900;
+  --zone: #DDE8E8;
+  --zone-hi: #BFE4E0;
+  --note-bg: #FFF4D6;
+  --note-ink: #5A4300;
+  --font-body: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, sans-serif;
+  --font-display: "Prompt", "IBM Plex Sans Thai", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1A1D; --surface: #152428; --ink: #E4EFEF; --muted: #93AAAD; --line: #263A3E;
+    --accent: #3CC2B8; --on-accent: #052321; --pin: #FFC23D; --zone: #1E3236; --zone-hi: #1F4A49;
+    --note-bg: #3A2F0E; --note-ink: #F3DDA0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1A1D; --surface: #152428; --ink: #E4EFEF; --muted: #93AAAD; --line: #263A3E;
+  --accent: #3CC2B8; --on-accent: #052321; --pin: #FFC23D; --zone: #1E3236; --zone-hi: #1F4A49;
+  --note-bg: #3A2F0E; --note-ink: #F3DDA0; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.75rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+.sub { margin: 4px 0 0; color: var(--muted); }
+.note { display: inline-block; margin-top: 12px; padding: 4px 10px; border-radius: 6px; background: var(--note-bg); color: var(--note-ink); font-size: .8125rem; }
+.controls { margin-top: 18px; display: grid; gap: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#q { width: 100%; font: inherit; font-size: 1.0625rem; padding: 14px 16px; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: 10px; }
+#q:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#q:focus { border-color: var(--accent); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { font: inherit; font-size: .875rem; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.layout { margin-top: 18px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 820px) { .layout { grid-template-columns: 340px minmax(0, 1fr); align-items: start; } .mapcard { position: sticky; top: 16px; } }
+.list { display: grid; gap: 6px; align-content: start; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; cursor: pointer; }
+.item[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.item .nm { font-weight: 500; overflow-wrap: anywhere; }
+.item .ct { display: block; font-size: .8125rem; color: var(--muted); }
+.code { font-family: var(--font-display); font-weight: 600; font-size: .875rem; padding: 3px 10px; border-radius: 6px; background: var(--zone); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item[aria-pressed="true"] .code { background: var(--accent); color: var(--on-accent); }
+.more { font: inherit; padding: 10px; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: var(--accent); cursor: pointer; font-weight: 500; }
+.empty { padding: 18px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
+.mapcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+.where { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; }
+.where h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; line-height: 1.3; margin: 0; overflow-wrap: anywhere; }
+.where .loc { margin: 4px 0 0; font-size: 1.0625rem; font-weight: 600; color: var(--accent); }
+.where .zn { margin: 2px 0 0; color: var(--muted); font-size: .875rem; }
+.shelf { display: flex; flex-direction: column; gap: 3px; width: 54px; flex: none; }
+.shelf i { display: block; height: 9px; border-radius: 2px; background: var(--zone); }
+.shelf i.on { background: var(--pin); }
+.shelf small { color: var(--muted); font-size: .6875rem; text-align: center; }
+.report { margin-top: 12px; font: inherit; font-size: .8125rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.report[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.svgbox { margin-top: 14px; display: flex; justify-content: center; }
+svg { width: 100%; max-width: 420px; height: auto; display: block; }
+.wall { fill: none; stroke: var(--muted); stroke-width: 2; }
+.z { fill: var(--zone); stroke: var(--line); stroke-width: 1; }
+.z.on { fill: var(--zone-hi); stroke: var(--accent); stroke-width: 2.5; }
+.zl { fill: var(--muted); font: 600 11px var(--font-display); text-anchor: middle; dominant-baseline: central; }
+.zl.on { fill: var(--ink); }
+.small { fill: var(--muted); font: 500 10px var(--font-body); text-anchor: middle; }
+.route { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 0; animation: draw .9s ease-out; }
+@keyframes draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.pin-ring { fill: var(--pin); opacity: .3; }
+.pin { fill: var(--pin); stroke: var(--surface); stroke-width: 2.5; }
+.start { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.legend { margin: 14px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 14px; font-size: .8125rem; color: var(--muted); }
+.legend b { color: var(--ink); font-family: var(--font-display); margin-right: 6px; }
+@media (prefers-reduced-motion: reduce) { .route { animation: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Find It Fast</h1>
+    <p class="sub">สแกน QR แล้วค้นหาว่าสินค้าอยู่ตรงไหนในร้าน</p>
+    <span class="note">เดโมต้นแบบ ใช้ผังและสินค้าตัวอย่าง ยังไม่ใช่ข้อมูลสาขาจริง ไม่รวมสต็อก</span>
+  </header>
+
+  <section class="controls" aria-label="ค้นหาสินค้า">
+    <label class="sr" for="q">ชื่อสินค้า</label>
+    <input id="q" type="search" placeholder="พิมพ์ชื่อสินค้า เช่น น้ำดื่ม บะหมี่ ยาสีฟัน" autocomplete="off" enterkeyhint="search">
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <main class="layout">
+    <div class="list" id="list" aria-live="polite"></div>
+
+    <section class="mapcard" id="mapcard" aria-label="ตำแหน่งสินค้าบนแผนที่ร้าน">
+      <div class="where">
+        <div>
+          <h2 id="pname"></h2>
+          <p class="loc" id="ploc"></p>
+          <p class="zn" id="pzone"></p>
+          <button class="report" id="report" type="button" aria-pressed="false"></button>
+        </div>
+        <div class="shelf" id="shelf" aria-hidden="true"></div>
+      </div>
+      <div class="svgbox">
+        <svg id="map" viewBox="0 0 320 412" role="img" aria-label="แผนที่ร้านและเส้นทางจากประตูทางเข้า"></svg>
+      </div>
+      <ul class="legend" id="legend"></ul>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var ZONES = {
+    A: { n: "ตู้แช่เครื่องดื่ม ผนังด้านใน", x: 10, y: 10, w: 300, h: 34, lv: 4, r: [[160,376],[160,262],[125,262],[125,56]] },
+    B: { n: "ตู้แช่นมและโยเกิร์ต ผนังซ้าย", x: 10, y: 58, w: 34, h: 200, lv: 3, r: [[160,376],[160,262],[58,262],[58,158]] },
+    C: { n: "ตู้แช่อาหารพร้อมทาน ผนังขวา", x: 276, y: 58, w: 34, h: 200, lv: 4, r: [[160,376],[160,262],[258,262],[258,158]] },
+    D: { n: "ชั้นวางขนมและช็อกโกแลต", x: 76, y: 70, w: 34, h: 160, lv: 4, r: [[160,376],[160,262],[125,262],[125,150]] },
+    E: { n: "ชั้นวางบะหมี่และเครื่องปรุง", x: 140, y: 70, w: 34, h: 160, lv: 4, r: [[160,376],[160,262],[189,262],[189,150]] },
+    F: { n: "ชั้นวางของใช้ส่วนตัวและยา", x: 204, y: 70, w: 34, h: 160, lv: 4, r: [[160,376],[160,262],[257,262],[257,150]] },
+    G: { n: "มุมกาแฟสดและไมโครเวฟ", x: 10, y: 292, w: 110, h: 56, lv: 1, r: [[160,376],[160,320],[125,320]] },
+    H: { n: "เคาน์เตอร์ชำระเงิน", x: 200, y: 292, w: 110, h: 56, lv: 1, r: [[160,376],[160,320],[195,320]] }
+  };
+  var CATS = ["ทั้งหมด", "เครื่องดื่ม", "ขนมและของกินเล่น", "อาหาร", "ของใช้และยา", "บริการ"];
+  var P = [
+    ["น้ำดื่ม", "น้ำเปล่า น้ำแร่ water", "เครื่องดื่ม", "A", 4],
+    ["น้ำอัดลม", "โค้ก เป๊ปซี่ โซดา", "เครื่องดื่ม", "A", 2],
+    ["ชาเขียวพร้อมดื่ม", "ชา ชาเขียว", "เครื่องดื่ม", "A", 2],
+    ["กาแฟกระป๋อง", "กาแฟ กาแฟเย็น", "เครื่องดื่ม", "A", 3],
+    ["เครื่องดื่มเกลือแร่", "เกลือแร่ ชูกำลัง", "เครื่องดื่ม", "A", 1],
+    ["นมสดพร้อมดื่ม", "นม นมกล่อง", "เครื่องดื่ม", "B", 1],
+    ["นมเปรี้ยว", "โยเกิร์ตดื่ม ยาคูลท์", "เครื่องดื่ม", "B", 2],
+    ["โยเกิร์ตถ้วย", "โยเกิร์ต", "อาหาร", "B", 3],
+    ["ข้าวกะเพราไก่ไข่ดาว", "ข้าวกล่อง กะเพรา ข้าวราดแกง", "อาหาร", "C", 2],
+    ["แซนด์วิช", "แซนวิช ขนมปังไส้", "อาหาร", "C", 1],
+    ["ข้าวปั้นไส้หมูกรอบ", "ข้าวปั้น ข้าวห่อสาหร่าย", "อาหาร", "C", 3],
+    ["สลัดผัก", "สลัด ผักสด", "อาหาร", "C", 4],
+    ["มันฝรั่งทอดกรอบ", "เลย์ ปรินเกิลส์ มันฝรั่ง", "ขนมและของกินเล่น", "D", 1],
+    ["คุกกี้และแครกเกอร์", "ขนมปังกรอบ บิสกิต", "ขนมและของกินเล่น", "D", 2],
+    ["ช็อกโกแลต", "ช็อคโกแลต ขนมหวาน", "ขนมและของกินเล่น", "D", 3],
+    ["ลูกอมและหมากฝรั่ง", "ลูกอม หมากฝรั่ง ท็อฟฟี่", "ขนมและของกินเล่น", "D", 4],
+    ["บะหมี่กึ่งสำเร็จรูป", "มาม่า ไวไว บะหมี่ถ้วย", "อาหาร", "E", 2],
+    ["ซอสปรุงรส", "น้ำปลา ซีอิ๊ว ซอสพริก", "อาหาร", "E", 3],
+    ["ไข่ไก่", "ไข่ ไข่ต้ม", "อาหาร", "E", 4],
+    ["ยาพาราเซตามอล", "ยาแก้ปวด ยาลดไข้ พารา", "ของใช้และยา", "F", 1],
+    ["ยาสีฟัน", "ฟลูออไรด์ ดูแลช่องปาก", "ของใช้และยา", "F", 2],
+    ["แปรงสีฟัน", "แปรงฟัน", "ของใช้และยา", "F", 2],
+    ["สบู่และครีมอาบน้ำ", "สบู่ ครีมอาบน้ำ", "ของใช้และยา", "F", 3],
+    ["ผ้าอนามัย", "ผ้าอนามัยแบบมีปีก", "ของใช้และยา", "F", 3],
+    ["แชมพู", "ครีมนวด สระผม", "ของใช้และยา", "F", 4],
+    ["กระดาษทิชชู่", "ทิชชู่ ทิชชู่เปียก", "ของใช้และยา", "F", 4],
+    ["กาแฟสด", "ลาเต้ อเมริกาโน่ คาปูชิโน่", "เครื่องดื่ม", "G", 1],
+    ["ไมโครเวฟอุ่นอาหาร", "อุ่นอาหาร เวฟ", "บริการ", "G", 1],
+    ["จ่ายบิลและเติมเงิน", "ชำระค่าน้ำ ค่าไฟ เติมเงินมือถือ", "บริการ", "H", 1]
+  ];
+  var START = 8, cat = "ทั้งหมด", query = "", showAll = false, sel = "น้ำดื่ม", reported = {};
+  try { reported = JSON.parse(localStorage.getItem("fif-reported") || "{}") || {}; } catch (e) { reported = {}; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = "http://www.w3.org/2000/svg";
+
+  function code(p) { return ZONES[p[3]].lv > 1 ? p[3] + "·" + p[4] : p[3]; }
+  function norm(s) { return s.toLowerCase().replace(/\s+/g, ""); }
+  function find(name) { for (var i = 0; i < P.length; i++) if (P[i][0] === name) return P[i]; return null; }
+
+  function buildMap() {
+    var h = '<rect class="wall" x="4" y="4" width="312" height="372" rx="6"/>';
+    h += '<rect x="128" y="372" width="64" height="8" fill="var(--bg)"/>';
+    Object.keys(ZONES).forEach(function (k) {
+      var z = ZONES[k];
+      h += '<rect class="z" id="z' + k + '" x="' + z.x + '" y="' + z.y + '" width="' + z.w + '" height="' + z.h + '" rx="4"/>';
+      h += '<text class="zl" id="l' + k + '" x="' + (z.x + z.w / 2) + '" y="' + (z.y + z.h / 2) + '">' + k + '</text>';
+    });
+    h += '<text class="small" x="160" y="400">ประตูทางเข้า</text>';
+    h += '<path d="M152 389 L160 381 L168 389" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    h += '<polyline class="route" id="route" pathLength="100" points=""/>';
+    h += '<circle class="start" cx="160" cy="376" r="6"/>';
+    h += '<g id="pin"><circle class="pin-ring" r="17"/><circle class="pin" r="9"/></g>';
+    $("map").innerHTML = h;
+
+    var lg = "";
+    Object.keys(ZONES).forEach(function (k) { lg += "<li><b>" + k + "</b>" + ZONES[k].n + "</li>"; });
+    $("legend").innerHTML = lg;
+  }
+
+  function showSelected() {
+    var p = find(sel); if (!p) return;
+    var z = ZONES[p[3]];
+    $("pname").textContent = p[0];
+    $("ploc").textContent = z.lv > 1 ? "โซน " + p[3] + " · ชั้น " + p[4] + " นับจากบน" : "โซน " + p[3];
+    $("pzone").textContent = z.n;
+
+    var sh = "";
+    if (z.lv > 1) {
+      for (var i = 1; i <= z.lv; i++) sh += '<i class="' + (i === p[4] ? "on" : "") + '"></i>';
+      sh += "<small>ชั้น " + p[4] + " จาก " + z.lv + "</small>";
+    }
+    $("shelf").innerHTML = sh;
+
+    Object.keys(ZONES).forEach(function (k) {
+      var on = k === p[3];
+      $("z" + k).setAttribute("class", "z" + (on ? " on" : ""));
+      $("l" + k).setAttribute("class", "zl" + (on ? " on" : ""));
+    });
+
+    var old = $("route"), pts = z.r.map(function (a) { return a.join(","); }).join(" ");
+    var fresh = old.cloneNode(false);
+    fresh.setAttribute("points", pts);
+    old.parentNode.replaceChild(fresh, old);
+
+    $("pin").setAttribute("transform", "translate(" + (z.x + z.w / 2) + " " + (z.y + z.h / 2) + ")");
+    renderReport();
+  }
+
+  function renderReport() {
+    var b = $("report"), done = !!reported[sel];
+    b.setAttribute("aria-pressed", done ? "true" : "false");
+    b.textContent = done ? "ขอบคุณ แจ้งว่าตำแหน่งไม่ตรงแล้ว" : "ตำแหน่งไม่ตรง? แจ้งพนักงาน";
+  }
+
+  function renderList() {
+    var q = norm(query), rows = P.filter(function (p) {
+      if (cat !== "ทั้งหมด" && p[2] !== cat) return false;
+      if (!q) return true;
+      return norm(p[0] + p[1] + p[2]).indexOf(q) !== -1;
+    });
+    var total = rows.length, trimmed = false;
+    if (!q && cat === "ทั้งหมด" && !showAll && total > START) { rows = rows.slice(0, START); trimmed = true; }
+
+    var el = $("list"); el.innerHTML = "";
+    if (!rows.length) {
+      var d = document.createElement("div"); d.className = "empty";
+      d.textContent = "ไม่พบ \"" + query + "\" ในข้อมูลตัวอย่าง ลองพิมพ์คำที่สั้นลง หรือเลือกหมวดหมู่ด้านบน";
+      el.appendChild(d); return;
+    }
+    rows.forEach(function (p) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "item";
+      b.setAttribute("aria-pressed", p[0] === sel ? "true" : "false");
+      var left = document.createElement("span");
+      var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p[0];
+      var ct = document.createElement("span"); ct.className = "ct"; ct.textContent = p[2];
+      left.appendChild(nm); left.appendChild(ct);
+      var c = document.createElement("span"); c.className = "code"; c.textContent = code(p);
+      b.appendChild(left); b.appendChild(c);
+      b.addEventListener("click", function () {
+        sel = p[0]; showSelected(); renderList();
+        if (window.matchMedia("(max-width: 819px)").matches) {
+          $("mapcard").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+      el.appendChild(b);
+    });
+    if (trimmed) {
+      var m = document.createElement("button");
+      m.type = "button"; m.className = "more"; m.textContent = "ดูสินค้าทั้งหมด (" + total + " รายการ)";
+      m.addEventListener("click", function () { showAll = true; renderList(); });
+      el.appendChild(m);
+    }
+  }
+
+  function renderChips() {
+    var c = $("chips"); c.innerHTML = "";
+    CATS.forEach(function (name) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = name;
+      b.setAttribute("aria-pressed", name === cat ? "true" : "false");
+      b.addEventListener("click", function () { cat = name; renderChips(); renderList(); });
+      c.appendChild(b);
+    });
+  }
+
+  $("q").addEventListener("input", function (e) { query = e.target.value; renderList(); });
+  $("report").addEventListener("click", function () {
+    reported[sel] = !reported[sel];
+    try { localStorage.setItem("fif-reported", JSON.stringify(reported)); } catch (e) {}
+    renderReport();
+  });
+
+  buildMap(); renderChips(); renderList(); showSelected();
+})();
+</script>
+
+</body></html>
