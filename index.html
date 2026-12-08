@@ -1,296 +1,413 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Find It Fast</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap">
 <style>
-/* Layout: search + results on the left, store floor plan with route on the right; stacks on phones. */
-:root {
-  --bg: #EAF0F0;
-  --surface: #FFFFFF;
-  --ink: #12272B;
-  --muted: #4F6568;
-  --line: #CFDADB;
-  --accent: #0B6F6A;
-  --on-accent: #FFFFFF;
-  --pin: #F2A900;
-  --zone: #DDE8E8;
-  --zone-hi: #BFE4E0;
-  --note-bg: #FFF4D6;
-  --note-ink: #5A4300;
-  --font-body: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, sans-serif;
-  --font-display: "Prompt", "IBM Plex Sans Thai", system-ui, sans-serif;
+/* Layout: single column phone-first app. Search on top, category and brand chips, expandable product rows with a shelf map. Staff tab holds refill alerts and search demand. */
+:root{
+  --bg:#f1f5f2; --surface:#ffffff; --fg:#14231b; --muted:#566a5e; --line:#d6e0d9;
+  --accent:#0f7a4a; --accent-ink:#ffffff; --accent-soft:#dcefe3;
+  --warn:#9a4d00; --warn-bg:#fff0dc; --crit:#a8231b; --crit-bg:#fde5e3;
+  --font-display:'Prompt','Noto Sans Thai',system-ui,sans-serif;
+  --font-body:'Noto Sans Thai','Prompt',system-ui,sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0E1A1D; --surface: #152428; --ink: #E4EFEF; --muted: #93AAAD; --line: #263A3E;
-    --accent: #3CC2B8; --on-accent: #052321; --pin: #FFC23D; --zone: #1E3236; --zone-hi: #1F4A49;
-    --note-bg: #3A2F0E; --note-ink: #F3DDA0; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0E1A1D; --surface: #152428; --ink: #E4EFEF; --muted: #93AAAD; --line: #263A3E;
-  --accent: #3CC2B8; --on-accent: #052321; --pin: #FFC23D; --zone: #1E3236; --zone-hi: #1F4A49;
-  --note-bg: #3A2F0E; --note-ink: #F3DDA0; color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
-.wrap { max-width: 1040px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.75rem; line-height: 1.2; margin: 0; text-wrap: balance; }
-.sub { margin: 4px 0 0; color: var(--muted); }
-.note { display: inline-block; margin-top: 12px; padding: 4px 10px; border-radius: 6px; background: var(--note-bg); color: var(--note-ink); font-size: .8125rem; }
-.controls { margin-top: 18px; display: grid; gap: 12px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-#q { width: 100%; font: inherit; font-size: 1.0625rem; padding: 14px 16px; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: 10px; }
-#q:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-#q:focus { border-color: var(--accent); }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.chip { font: inherit; font-size: .875rem; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
-.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.layout { margin-top: 18px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 820px) { .layout { grid-template-columns: 340px minmax(0, 1fr); align-items: start; } .mapcard { position: sticky; top: 16px; } }
-.list { display: grid; gap: 6px; align-content: start; }
-.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; cursor: pointer; }
-.item[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
-.item .nm { font-weight: 500; overflow-wrap: anywhere; }
-.item .ct { display: block; font-size: .8125rem; color: var(--muted); }
-.code { font-family: var(--font-display); font-weight: 600; font-size: .875rem; padding: 3px 10px; border-radius: 6px; background: var(--zone); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.item[aria-pressed="true"] .code { background: var(--accent); color: var(--on-accent); }
-.more { font: inherit; padding: 10px; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: var(--accent); cursor: pointer; font-weight: 500; }
-.empty { padding: 18px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
-.mapcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
-.where { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; }
-.where h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; line-height: 1.3; margin: 0; overflow-wrap: anywhere; }
-.where .loc { margin: 4px 0 0; font-size: 1.0625rem; font-weight: 600; color: var(--accent); }
-.where .zn { margin: 2px 0 0; color: var(--muted); font-size: .875rem; }
-.shelf { display: flex; flex-direction: column; gap: 3px; width: 54px; flex: none; }
-.shelf i { display: block; height: 9px; border-radius: 2px; background: var(--zone); }
-.shelf i.on { background: var(--pin); }
-.shelf small { color: var(--muted); font-size: .6875rem; text-align: center; }
-.report { margin-top: 12px; font: inherit; font-size: .8125rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
-.report[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
-.svgbox { margin-top: 14px; display: flex; justify-content: center; }
-svg { width: 100%; max-width: 420px; height: auto; display: block; }
-.wall { fill: none; stroke: var(--muted); stroke-width: 2; }
-.z { fill: var(--zone); stroke: var(--line); stroke-width: 1; }
-.z.on { fill: var(--zone-hi); stroke: var(--accent); stroke-width: 2.5; }
-.zl { fill: var(--muted); font: 600 11px var(--font-display); text-anchor: middle; dominant-baseline: central; }
-.zl.on { fill: var(--ink); }
-.small { fill: var(--muted); font: 500 10px var(--font-body); text-anchor: middle; }
-.route { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 0; animation: draw .9s ease-out; }
-@keyframes draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-.pin-ring { fill: var(--pin); opacity: .3; }
-.pin { fill: var(--pin); stroke: var(--surface); stroke-width: 2.5; }
-.start { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
-.legend { margin: 14px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 14px; font-size: .8125rem; color: var(--muted); }
-.legend b { color: var(--ink); font-family: var(--font-display); margin-right: 6px; }
-@media (prefers-reduced-motion: reduce) { .route { animation: none; } }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1612; --surface:#17211b; --fg:#e6efe8; --muted:#97aa9e; --line:#2a3a31;
+  --accent:#4cc98a; --accent-ink:#06150d; --accent-soft:#1d3b2b;
+  --warn:#f2a95a; --warn-bg:#3a2810; --crit:#ff8f86; --crit-bg:#3d1b18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1612; --surface:#17211b; --fg:#e6efe8; --muted:#97aa9e; --line:#2a3a31;
+  --accent:#4cc98a; --accent-ink:#06150d; --accent-soft:#1d3b2b;
+  --warn:#f2a95a; --warn-bg:#3a2810; --crit:#ff8f86; --crit-bg:#3d1b18; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance}
+h1{font-size:1.6rem;font-weight:600;letter-spacing:-.01em}
+h2{font-size:1.05rem;font-weight:600}
+h3{font-size:.95rem;font-weight:600}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.9rem}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:500;padding:8px 10px;border-radius:7px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.search{position:relative}
+.search input{width:100%;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.search input::placeholder{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:.9rem;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip.add{border-style:dashed;color:var(--accent);font-weight:500}
+.label{font-size:.78rem;letter-spacing:.06em;color:var(--muted);font-weight:500;margin-bottom:6px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.item-head{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:12px 14px;cursor:pointer}
+.item-head:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.name{font-weight:600;min-width:0}
+.name small{color:var(--muted);font-weight:400;margin-left:6px}
+.loc{grid-column:1;color:var(--muted);font-size:.86rem;min-width:0}
+.pill{grid-column:2;grid-row:1 / span 2;align-self:center;font-size:.78rem;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--accent-soft);color:var(--accent)}
+.pill.low,.pill.backroom{background:var(--warn-bg);color:var(--warn)}
+.pill.out{background:var(--crit-bg);color:var(--crit)}
+.detail{border-top:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:14px}
+.cols{display:flex;gap:16px;flex-wrap:wrap}
+.cols>*{min-width:0}
+.shelf{display:grid;gap:4px;width:max-content}
+.shelf .cell{width:30px;height:22px;border-radius:4px;background:var(--line)}
+.shelf .cell.on{background:var(--accent)}
+.shelf-cap{font-size:.78rem;color:var(--muted);margin-top:6px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:.9rem}
+dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}
+.note{border-radius:10px;padding:10px 12px;font-size:.9rem}
+.note.save{background:var(--warn-bg);color:var(--warn)}
+.note.green{background:var(--accent-soft);color:var(--fg)}
+.note strong{display:block;font-family:var(--font-display);margin-bottom:2px}
+.alts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.alt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg)}
+.alt:focus-visible{outline:2px solid var(--accent)}
+.alt span:last-child{color:var(--accent);font-size:.84rem;white-space:nowrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+form.add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+form.add .full{grid-column:1 / -1}
+form.add label{display:flex;flex-direction:column;gap:3px;font-size:.84rem;color:var(--muted)}
+form.add input,form.add select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.btn{font:inherit;font-weight:600;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.alert-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.alert-row:first-of-type{border-top:0}
+.bar-row{display:grid;grid-template-columns:minmax(0,9rem) 1fr 2.2rem;gap:10px;align-items:center;font-size:.88rem;padding:4px 0}
+.bar-row .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar-row .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:28px 12px}
+.foot{color:var(--muted);font-size:.8rem}
+.map{width:100%;height:auto;display:block;margin-top:8px}
+.map .wall{fill:none;stroke:var(--line);stroke-width:2}
+.map .z{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.map .z.on{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+.map g[data-zone]{cursor:pointer}
+.map g[data-zone]:focus-visible .z{stroke:var(--accent);stroke-width:2.5}
+.map g[data-zone]:focus-visible{outline:none}
+.map text{font-family:var(--font-body);font-size:10px;fill:var(--muted);pointer-events:none}
+.map text.on-t{fill:var(--fg);font-weight:600}
+.map .route{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-dasharray:6 5;stroke-linecap:round;stroke-linejoin:round}
+.map .pin{fill:var(--accent);stroke:var(--surface);stroke-width:2.5}
+.map .door{fill:var(--accent);stroke:none}
+.map .cash{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.map-cap{display:flex;justify-content:space-between;gap:6px 12px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:.88rem;color:var(--muted)}
+.linkbtn{font:inherit;font-size:.86rem;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+@media (max-width:480px){form.add{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <div class="wrap">
   <header>
     <h1>Find It Fast</h1>
-    <p class="sub">สแกน QR แล้วค้นหาว่าสินค้าอยู่ตรงไหนในร้าน</p>
-    <span class="note">เดโมต้นแบบ ใช้ผังและสินค้าตัวอย่าง ยังไม่ใช่ข้อมูลสาขาจริง ไม่รวมสต็อก</span>
+    <p class="sub">ค้นหาสินค้าในสาขา ดูตำแหน่งชั้นวางและสต็อก</p>
   </header>
-
-  <section class="controls" aria-label="ค้นหาสินค้า">
-    <label class="sr" for="q">ชื่อสินค้า</label>
-    <input id="q" type="search" placeholder="พิมพ์ชื่อสินค้า เช่น น้ำดื่ม บะหมี่ ยาสีฟัน" autocomplete="off" enterkeyhint="search">
-    <div class="chips" id="chips"></div>
-  </section>
-
-  <main class="layout">
-    <div class="list" id="list" aria-live="polite"></div>
-
-    <section class="mapcard" id="mapcard" aria-label="ตำแหน่งสินค้าบนแผนที่ร้าน">
-      <div class="where">
-        <div>
-          <h2 id="pname"></h2>
-          <p class="loc" id="ploc"></p>
-          <p class="zn" id="pzone"></p>
-          <button class="report" id="report" type="button" aria-pressed="false"></button>
-        </div>
-        <div class="shelf" id="shelf" aria-hidden="true"></div>
-      </div>
-      <div class="svgbox">
-        <svg id="map" viewBox="0 0 320 412" role="img" aria-label="แผนที่ร้านและเส้นทางจากประตูทางเข้า"></svg>
-      </div>
-      <ul class="legend" id="legend"></ul>
-    </section>
-  </main>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-view="customer" aria-selected="true">ลูกค้า</button>
+    <button role="tab" data-view="staff" aria-selected="false">พนักงานสาขา</button>
+  </div>
+  <main id="app"></main>
+  <p class="foot">ข้อมูลสินค้า ตำแหน่ง สต็อก และน้ำหนักพลาสติกเป็นข้อมูลตัวอย่างสำหรับต้นแบบ ยังไม่ใช่ข้อมูลจริงของสาขา</p>
 </div>
 
 <script>
-(function () {
-  var ZONES = {
-    A: { n: "ตู้แช่เครื่องดื่ม ผนังด้านใน", x: 10, y: 10, w: 300, h: 34, lv: 4, r: [[160,376],[160,262],[125,262],[125,56]] },
-    B: { n: "ตู้แช่นมและโยเกิร์ต ผนังซ้าย", x: 10, y: 58, w: 34, h: 200, lv: 3, r: [[160,376],[160,262],[58,262],[58,158]] },
-    C: { n: "ตู้แช่อาหารพร้อมทาน ผนังขวา", x: 276, y: 58, w: 34, h: 200, lv: 4, r: [[160,376],[160,262],[258,262],[258,158]] },
-    D: { n: "ชั้นวางขนมและช็อกโกแลต", x: 76, y: 70, w: 34, h: 160, lv: 4, r: [[160,376],[160,262],[125,262],[125,150]] },
-    E: { n: "ชั้นวางบะหมี่และเครื่องปรุง", x: 140, y: 70, w: 34, h: 160, lv: 4, r: [[160,376],[160,262],[189,262],[189,150]] },
-    F: { n: "ชั้นวางของใช้ส่วนตัวและยา", x: 204, y: 70, w: 34, h: 160, lv: 4, r: [[160,376],[160,262],[257,262],[257,150]] },
-    G: { n: "มุมกาแฟสดและไมโครเวฟ", x: 10, y: 292, w: 110, h: 56, lv: 1, r: [[160,376],[160,320],[125,320]] },
-    H: { n: "เคาน์เตอร์ชำระเงิน", x: 200, y: 292, w: 110, h: 56, lv: 1, r: [[160,376],[160,320],[195,320]] }
-  };
-  var CATS = ["ทั้งหมด", "เครื่องดื่ม", "ขนมและของกินเล่น", "อาหาร", "ของใช้และยา", "บริการ"];
-  var P = [
-    ["น้ำดื่ม", "น้ำเปล่า น้ำแร่ water", "เครื่องดื่ม", "A", 4],
-    ["น้ำอัดลม", "โค้ก เป๊ปซี่ โซดา", "เครื่องดื่ม", "A", 2],
-    ["ชาเขียวพร้อมดื่ม", "ชา ชาเขียว", "เครื่องดื่ม", "A", 2],
-    ["กาแฟกระป๋อง", "กาแฟ กาแฟเย็น", "เครื่องดื่ม", "A", 3],
-    ["เครื่องดื่มเกลือแร่", "เกลือแร่ ชูกำลัง", "เครื่องดื่ม", "A", 1],
-    ["นมสดพร้อมดื่ม", "นม นมกล่อง", "เครื่องดื่ม", "B", 1],
-    ["นมเปรี้ยว", "โยเกิร์ตดื่ม ยาคูลท์", "เครื่องดื่ม", "B", 2],
-    ["โยเกิร์ตถ้วย", "โยเกิร์ต", "อาหาร", "B", 3],
-    ["ข้าวกะเพราไก่ไข่ดาว", "ข้าวกล่อง กะเพรา ข้าวราดแกง", "อาหาร", "C", 2],
-    ["แซนด์วิช", "แซนวิช ขนมปังไส้", "อาหาร", "C", 1],
-    ["ข้าวปั้นไส้หมูกรอบ", "ข้าวปั้น ข้าวห่อสาหร่าย", "อาหาร", "C", 3],
-    ["สลัดผัก", "สลัด ผักสด", "อาหาร", "C", 4],
-    ["มันฝรั่งทอดกรอบ", "เลย์ ปรินเกิลส์ มันฝรั่ง", "ขนมและของกินเล่น", "D", 1],
-    ["คุกกี้และแครกเกอร์", "ขนมปังกรอบ บิสกิต", "ขนมและของกินเล่น", "D", 2],
-    ["ช็อกโกแลต", "ช็อคโกแลต ขนมหวาน", "ขนมและของกินเล่น", "D", 3],
-    ["ลูกอมและหมากฝรั่ง", "ลูกอม หมากฝรั่ง ท็อฟฟี่", "ขนมและของกินเล่น", "D", 4],
-    ["บะหมี่กึ่งสำเร็จรูป", "มาม่า ไวไว บะหมี่ถ้วย", "อาหาร", "E", 2],
-    ["ซอสปรุงรส", "น้ำปลา ซีอิ๊ว ซอสพริก", "อาหาร", "E", 3],
-    ["ไข่ไก่", "ไข่ ไข่ต้ม", "อาหาร", "E", 4],
-    ["ยาพาราเซตามอล", "ยาแก้ปวด ยาลดไข้ พารา", "ของใช้และยา", "F", 1],
-    ["ยาสีฟัน", "ฟลูออไรด์ ดูแลช่องปาก", "ของใช้และยา", "F", 2],
-    ["แปรงสีฟัน", "แปรงฟัน", "ของใช้และยา", "F", 2],
-    ["สบู่และครีมอาบน้ำ", "สบู่ ครีมอาบน้ำ", "ของใช้และยา", "F", 3],
-    ["ผ้าอนามัย", "ผ้าอนามัยแบบมีปีก", "ของใช้และยา", "F", 3],
-    ["แชมพู", "ครีมนวด สระผม", "ของใช้และยา", "F", 4],
-    ["กระดาษทิชชู่", "ทิชชู่ ทิชชู่เปียก", "ของใช้และยา", "F", 4],
-    ["กาแฟสด", "ลาเต้ อเมริกาโน่ คาปูชิโน่", "เครื่องดื่ม", "G", 1],
-    ["ไมโครเวฟอุ่นอาหาร", "อุ่นอาหาร เวฟ", "บริการ", "G", 1],
-    ["จ่ายบิลและเติมเงิน", "ชำระค่าน้ำ ค่าไฟ เติมเงินมือถือ", "บริการ", "H", 1]
-  ];
-  var START = 8, cat = "ทั้งหมด", query = "", showAll = false, sel = "น้ำดื่ม", reported = {};
-  try { reported = JSON.parse(localStorage.getItem("fif-reported") || "{}") || {}; } catch (e) { reported = {}; }
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS = [
+  {id:'soda', name:'น้ำอัดลม'}, {id:'water', name:'น้ำดื่มและโซดา'}, {id:'tea', name:'ชาและกาแฟ'},
+  {id:'milk', name:'นมและโยเกิร์ต'}, {id:'sport', name:'ชูกำลังและเกลือแร่'}, {id:'snack', name:'ขนมขบเคี้ยว'},
+  {id:'meal', name:'อาหารพร้อมทาน'}, {id:'ice', name:'ไอศกรีม'}
+];
+const PACKS = ['ขวด PET','กระป๋องอะลูมิเนียม','ขวดแก้ว','กล่องกระดาษ','ถุงฟอยล์','ถ้วยพลาสติก','ถ้วยกระดาษ','กล่องพลาสติก','ถุงพลาสติก','ซองพลาสติก'];
+const STATUS = {ok:'มีบนชั้น', low:'เหลือน้อย', out:'หมด', backroom:'กำลังเติมชั้นวาง'};
+const P = (id,cat,brand,name,size,pack,plastic,zone,row,shelf,status,qty,expiry) =>
+  ({id,cat,brand,name,size,pack,plastic,zone,row,shelf,status,qty,expiry});
+const SEED = [
+  P(1,'soda','โค้ก','โค้ก','500 มล.','ขวด PET',24,'ตู้แช่ A',2,3,'ok',18,90),
+  P(2,'soda','โค้ก','โค้ก','325 มล.','กระป๋องอะลูมิเนียม',1,'ตู้แช่ A',2,2,'low',4,120),
+  P(3,'soda','แป๊บซี่','แป๊บซี่','500 มล.','ขวด PET',24,'ตู้แช่ A',2,4,'ok',12,75),
+  P(4,'soda','แป๊บซี่','แป๊บซี่','325 มล.','กระป๋องอะลูมิเนียม',1,'ตู้แช่ A',2,2,'backroom',0,110),
+  P(5,'soda','แฟนต้า','แฟนต้า น้ำส้ม','500 มล.','ขวด PET',24,'ตู้แช่ A',3,1,'ok',9,12),
+  P(6,'soda','แฟนต้า','แฟนต้า น้ำส้ม','325 มล.','กระป๋องอะลูมิเนียม',1,'ตู้แช่ A',3,1,'out',0,100),
+  P(7,'water','น้ำทิพย์','น้ำดื่มน้ำทิพย์','600 มล.','ขวด PET',12,'ตู้แช่ B',1,1,'ok',40,200),
+  P(8,'water','น้ำทิพย์','น้ำดื่มน้ำทิพย์','1.5 ลิตร','ขวด PET',28,'ตู้แช่ B',1,3,'ok',22,200),
+  P(9,'milk','เมจิ','นมพาสเจอร์ไรส์ เมจิ','200 มล.','ขวด PET',9,'ตู้แช่ C',1,2,'low',3,6),
+  P(10,'milk','ไทย-เดนมาร์ก','นม UHT ไทย-เดนมาร์ก','180 มล.','กล่องกระดาษ',2,'ตู้แช่ C',2,1,'ok',30,150),
+  P(11,'snack','เลย์','มันฝรั่งทอด เลย์','50 กรัม','ถุงฟอยล์',3,'ชั้นขนม D',1,2,'ok',16,70),
+  P(12,'snack','ดอริโทส','ข้าวโพดอบกรอบ ดอริโทส','40 กรัม','ถุงฟอยล์',3,'ชั้นขนม D',1,3,'ok',11,13),
+  P(13,'soda','สไปรท์','สไปรท์','500 มล.','ขวด PET',24,'ตู้แช่ A',3,2,'ok',14,85),
+  P(14,'soda','สไปรท์','สไปรท์','325 มล.','กระป๋องอะลูมิเนียม',1,'ตู้แช่ A',3,3,'ok',20,130),
+  P(15,'soda','เซเว่นอัพ','เซเว่นอัพ','500 มล.','ขวด PET',24,'ตู้แช่ A',3,4,'low',3,9),
+  P(16,'soda','เซเว่นอัพ','เซเว่นอัพ','325 มล.','กระป๋องอะลูมิเนียม',1,'ตู้แช่ A',3,4,'ok',10,120),
+  P(17,'soda','เอส','เอส โคล่า','490 มล.','ขวด PET',23,'ตู้แช่ A',1,1,'ok',8,95),
+  P(18,'soda','โค้ก','โค้ก ซีโร่','500 มล.','ขวด PET',24,'ตู้แช่ A',1,3,'ok',11,100),
+  P(19,'soda','แฟนต้า','แฟนต้า น้ำแดง','500 มล.','ขวด PET',24,'ตู้แช่ A',1,2,'ok',7,80),
+  P(20,'soda','แป๊บซี่','แป๊บซี่ แมกซ์','500 มล.','ขวด PET',24,'ตู้แช่ A',1,4,'ok',6,70),
+  P(21,'water','สิงห์','น้ำดื่มสิงห์','600 มล.','ขวด PET',11,'ตู้แช่ B',1,2,'ok',36,220),
+  P(22,'water','คริสตัล','น้ำดื่มคริสตัล','600 มล.','ขวด PET',11,'ตู้แช่ B',1,4,'ok',30,220),
+  P(23,'water','สิงห์','น้ำดื่มสิงห์','1.5 ลิตร','ขวด PET',27,'ตู้แช่ B',2,1,'ok',14,220),
+  P(24,'water','สิงห์','โซดาสิงห์','325 มล.','กระป๋องอะลูมิเนียม',1,'ตู้แช่ B',2,3,'low',4,160),
+  P(25,'water','เนสท์เล่','เนสท์เล่ เพียวไลฟ์','600 มล.','ขวด PET',12,'ตู้แช่ B',2,4,'ok',18,220),
+  P(26,'milk','ดัชมิลล์','โยเกิร์ตพร้อมดื่ม ดัชมิลล์','140 มล.','ขวด PET',8,'ตู้แช่ C',1,3,'ok',14,25),
+  P(27,'milk','โฟร์โมสต์','นม UHT โฟร์โมสต์','225 มล.','กล่องกระดาษ',2,'ตู้แช่ C',2,2,'ok',20,160),
+  P(28,'milk','ไมโล','ไมโล พร้อมดื่ม','180 มล.','กล่องกระดาษ',2,'ตู้แช่ C',2,3,'ok',17,140),
+  P(29,'snack','ปูไทย','สาหร่ายทอดกรอบ ปูไทย','32 กรัม','ถุงฟอยล์',3,'ชั้นขนม D',2,1,'ok',25,150),
+  P(30,'snack','คิทแคท','เวเฟอร์ช็อกโกแลต คิทแคท','35 กรัม','ถุงฟอยล์',2,'ชั้นขนม D',2,2,'ok',19,180),
+  P(31,'snack','มาม่า','บะหมี่กึ่งสำเร็จรูป มาม่า','60 กรัม','ซองพลาสติก',3,'ชั้นขนม D',2,3,'low',4,200),
+  P(32,'tea','โออิชิ','ชาเขียว โออิชิ ฮันนี่เลมอน','380 มล.','ขวด PET',18,'ตู้แช่ B',3,1,'ok',12,120),
+  P(33,'tea','ลิปตัน','ลิปตัน ไอซ์ที เลมอน','345 มล.','ขวด PET',17,'ตู้แช่ B',3,2,'ok',9,110),
+  P(34,'tea','เนสกาแฟ','เนสกาแฟ เอสเปรสโซ พร้อมดื่ม','180 มล.','กระป๋องอะลูมิเนียม',1,'ตู้แช่ B',3,3,'ok',15,150),
+  P(35,'tea','ลิปตัน','ลิปตัน ไอซ์ที พีช','345 มล.','ขวด PET',17,'ตู้แช่ B',3,4,'out',0,105),
+  P(36,'sport','เอ็ม-150','เอ็ม-150','150 มล.','ขวดแก้ว',3,'ตู้แช่ C',3,1,'ok',24,300),
+  P(37,'sport','คาราบาวแดง','คาราบาวแดง','250 มล.','กระป๋องอะลูมิเนียม',1,'ตู้แช่ C',3,2,'ok',18,300),
+  P(38,'sport','สปอนเซอร์','สปอนเซอร์','250 มล.','ขวด PET',10,'ตู้แช่ C',3,3,'ok',16,200),
+  P(39,'sport','เกเตอเรด','เกเตอเรด','500 มล.','ขวด PET',20,'ตู้แช่ C',3,4,'low',3,190),
+  P(40,'meal','ข้าวกล่อง','ข้าวกะเพราไก่ไข่ดาว','1 กล่อง','กล่องพลาสติก',30,'ชั้นอาหาร E',1,1,'ok',6,1),
+  P(41,'meal','ข้าวกล่อง','ข้าวผัดกุ้ง','1 กล่อง','กล่องพลาสติก',30,'ชั้นอาหาร E',1,2,'low',2,2),
+  P(42,'meal','แซนด์วิช','แซนด์วิชทูน่า','1 ชิ้น','ถุงพลาสติก',6,'ชั้นอาหาร E',2,1,'ok',9,3),
+  P(43,'meal','แซนด์วิช','แซนด์วิชแฮมชีส','1 ชิ้น','ถุงพลาสติก',6,'ชั้นอาหาร E',2,2,'backroom',0,4),
+  P(44,'meal','ซาลาเปา','ซาลาเปาไส้หมู','1 ลูก','ถุงพลาสติก',2,'ชั้นอาหาร E',2,3,'ok',12,2),
+  P(45,'meal','ข้าวปั้น','ข้าวปั้นไส้ทูน่ามายองเนส','1 ชิ้น','ถุงพลาสติก',5,'ชั้นอาหาร E',1,3,'ok',8,2),
+  P(46,'ice','วอลล์','ไอศกรีมแท่ง วอลล์','60 กรัม','ซองพลาสติก',2,'ตู้ไอศกรีม F',1,1,'ok',20,365),
+  P(47,'ice','วอลล์','ไอศกรีมถ้วย วอลล์','80 กรัม','ถ้วยกระดาษ',4,'ตู้ไอศกรีม F',1,2,'ok',15,365),
+  P(48,'ice','ไอศกรีมโคน','ไอศกรีมโคนวานิลลา','100 กรัม','ซองพลาสติก',3,'ตู้ไอศกรีม F',1,3,'low',3,300),
+  P(49,'ice','โมจิ','ไอศกรีมโมจิ','2 ลูก','ถ้วยพลาสติก',7,'ตู้ไอศกรีม F',2,1,'ok',10,200)
+];
+const SEED_COUNTS = {1:42,2:15,3:30,4:18,5:26,6:21,7:55,8:20,9:9,10:12,11:17,12:8,13:24,14:13,18:35,19:11,21:33,24:10,26:12,32:19,33:14,34:22,36:17,37:20,38:9,40:28,42:16,45:13,46:18,47:12,49:10};
 
-  var $ = function (id) { return document.getElementById(id); };
-  var NS = "http://www.w3.org/2000/svg";
-
-  function code(p) { return ZONES[p[3]].lv > 1 ? p[3] + "·" + p[4] : p[3]; }
-  function norm(s) { return s.toLowerCase().replace(/\s+/g, ""); }
-  function find(name) { for (var i = 0; i < P.length; i++) if (P[i][0] === name) return P[i]; return null; }
-
-  function buildMap() {
-    var h = '<rect class="wall" x="4" y="4" width="312" height="372" rx="6"/>';
-    h += '<rect x="128" y="372" width="64" height="8" fill="var(--bg)"/>';
-    Object.keys(ZONES).forEach(function (k) {
-      var z = ZONES[k];
-      h += '<rect class="z" id="z' + k + '" x="' + z.x + '" y="' + z.y + '" width="' + z.w + '" height="' + z.h + '" rx="4"/>';
-      h += '<text class="zl" id="l' + k + '" x="' + (z.x + z.w / 2) + '" y="' + (z.y + z.h / 2) + '">' + k + '</text>';
+let S = {view:'customer', q:'', cat:'soda', brand:'', zone:'', open:null, form:false, products:SEED.map(p=>({...p})), counts:{...SEED_COUNTS}};
+const KEY = 'fif-v2';
+try {
+  const raw = localStorage.getItem(KEY);
+  const old = raw ? null : localStorage.getItem('fif-v1');
+  if (raw) {
+    const d = JSON.parse(raw);
+    (d.custom || []).forEach(c => S.products.push(c));
+    Object.entries(d.seedState || {}).forEach(([id, st]) => { const p = S.products.find(x => x.id === Number(id)); if (p) Object.assign(p, st); });
+    Object.assign(S.counts, d.counts || {});
+  } else if (old) {
+    const d = JSON.parse(old); let next = 1000; const map = {};
+    (d.products || []).forEach(p => {
+      if (p.id <= 12) { const s = S.products.find(x => x.id === p.id); if (s) { s.status = p.status; s.qty = p.qty; } }
+      else { map[p.id] = next; S.products.push({...p, id: next++}); }
     });
-    h += '<text class="small" x="160" y="400">ประตูทางเข้า</text>';
-    h += '<path d="M152 389 L160 381 L168 389" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
-    h += '<polyline class="route" id="route" pathLength="100" points=""/>';
-    h += '<circle class="start" cx="160" cy="376" r="6"/>';
-    h += '<g id="pin"><circle class="pin-ring" r="17"/><circle class="pin" r="9"/></g>';
-    $("map").innerHTML = h;
+    Object.entries(d.counts || {}).forEach(([id, n]) => { const k = Number(id) <= 12 ? Number(id) : map[id]; if (k) S.counts[k] = n; });
+  }
+} catch (e) {}
+const persist = () => { try {
+  const seedState = {};
+  S.products.filter(p => p.id < 1000).forEach(p => { seedState[p.id] = {status:p.status, qty:p.qty}; });
+  localStorage.setItem(KEY, JSON.stringify({custom:S.products.filter(p => p.id >= 1000), seedState, counts:S.counts}));
+} catch (e) {} };
 
-    var lg = "";
-    Object.keys(ZONES).forEach(function (k) { lg += "<li><b>" + k + "</b>" + ZONES[k].n + "</li>"; });
-    $("legend").innerHTML = lg;
+const catName = (id) => (CATS.find(c => c.id === id) || {name:''}).name;
+const loc = (p) => `${esc(p.zone)} · แถว ${p.row} · ชั้น ${p.shelf}`;
+
+function filtered() {
+  const q = S.q.trim().toLowerCase();
+  return S.products.filter(p =>
+    (!S.cat || p.cat === S.cat) && (!S.brand || p.brand === S.brand) && (!S.zone || p.zone === S.zone) &&
+    (!q || (p.name + ' ' + p.brand + ' ' + p.size + ' ' + catName(p.cat)).toLowerCase().includes(q)));
+}
+
+function shelfMap(p) {
+  const rows = Math.max(3, p.row), cols = Math.max(4, p.shelf);
+  let cells = '';
+  for (let r = 1; r <= rows; r++) for (let s = 1; s <= cols; s++)
+    cells += `<div class="cell${r === p.row && s === p.shelf ? ' on' : ''}"></div>`;
+  return `<div><div class="shelf" style="grid-template-columns:repeat(${cols},30px)" role="img" aria-label="ตำแหน่งแถว ${p.row} ชั้น ${p.shelf}">${cells}</div>
+    <div class="shelf-cap">แถว 1 อยู่ด้านบน · ชั้น 1 อยู่ซ้ายสุด</div></div>`;
+}
+
+function altRow(a, tag) {
+  return `<button class="alt" data-open="${a.id}"><span>${esc(a.name)} ${esc(a.size)} · ${loc(a)}</span><span>${tag}</span></button>`;
+}
+
+function detail(p) {
+  const inStock = (x) => x.id !== p.id && x.cat === p.cat && (x.status === 'ok' || x.status === 'low');
+  let html = `<div class="cols">${shelfMap(p)}<dl>
+    <dt>ตำแหน่ง</dt><dd>${loc(p)}</dd>
+    <dt>คงเหลือ</dt><dd>${p.status === 'backroom' ? 'อยู่ในสต็อกหลังร้าน' : p.qty + ' ชิ้น'}</dd>
+    <dt>บรรจุภัณฑ์</dt><dd>${esc(p.pack)}</dd>
+    <dt>พลาสติก</dt><dd>ประมาณ ${p.plastic} กรัม</dd>
+    <dt>หมดอายุ</dt><dd>อีก ${p.expiry} วัน</dd></dl></div>`;
+
+  if (p.status === 'out') {
+    const alts = S.products.filter(inStock).sort((a,b) => a.expiry - b.expiry).slice(0,3);
+    html += `<div class="note save"><strong>สินค้านี้หมดชั่วคราว</strong>ลองสินค้าประเภทเดียวกันที่มีในสาขา
+      ${alts.length ? `<div class="alts">${alts.map(a => altRow(a, a.expiry <= 14 ? 'ใกล้หมดอายุ' : 'มีของ')).join('')}</div>` : '<br>ตอนนี้ยังไม่มีสินค้าทดแทนในสาขา'}</div>`;
+  } else if (p.expiry <= 14) {
+    html += `<div class="note save"><strong>Save Food · เหลือ ${p.expiry} วัน</strong>สินค้านี้ยังปลอดภัยและอยู่ในเกณฑ์จำหน่าย เลือกซื้อก่อนช่วยลดอาหารที่ต้องทิ้ง</div>`;
   }
 
-  function showSelected() {
-    var p = find(sel); if (!p) return;
-    var z = ZONES[p[3]];
-    $("pname").textContent = p[0];
-    $("ploc").textContent = z.lv > 1 ? "โซน " + p[3] + " · ชั้น " + p[4] + " นับจากบน" : "โซน " + p[3];
-    $("pzone").textContent = z.n;
+  const greener = S.products.filter(x => inStock(x) && x.plastic < p.plastic).sort((a,b) => a.plastic - b.plastic).slice(0,2);
+  if (greener.length) {
+    html += `<div class="note green"><strong>Green Choice</strong>ประเภทเดียวกันที่ใช้พลาสติกน้อยกว่า
+      <div class="alts">${greener.map(a => altRow(a, 'ลด ' + (p.plastic - a.plastic) + ' ก.')).join('')}</div></div>`;
+  } else {
+    html += `<div class="note green"><strong>Green Choice</strong>${p.plastic <= 3 ? 'ตัวเลือกนี้ใช้พลาสติกน้อยอยู่แล้ว' : 'ตอนนี้ยังไม่มีตัวเลือกประเภทเดียวกันที่ใช้พลาสติกน้อยกว่า'}</div>`;
+  }
+  return `<div class="detail">${html}</div>`;
+}
 
-    var sh = "";
-    if (z.lv > 1) {
-      for (var i = 1; i <= z.lv; i++) sh += '<i class="' + (i === p[4] ? "on" : "") + '"></i>';
-      sh += "<small>ชั้น " + p[4] + " จาก " + z.lv + "</small>";
+function itemHtml(p) {
+  const open = S.open === p.id;
+  return `<article class="item"><button class="item-head" data-open="${p.id}" aria-expanded="${open}">
+    <span class="name">${esc(p.name)}<small>${esc(p.size)}</small></span>
+    <span class="loc">${loc(p)}</span>
+    <span class="pill ${p.status}">${STATUS[p.status]}</span></button>${open ? detail(p) : ''}</article>`;
+}
+
+function formHtml() {
+  const brands = [...new Set(S.products.map(p => p.brand))];
+  return `<form class="panel add" id="addForm">
+    <h3 class="full">เพิ่มตัวเลือกสินค้า</h3>
+    <label>หมวดหมู่<select id="f-cat">${CATS.map(c => `<option value="${c.id}"${c.id === S.cat ? ' selected' : ''}>${c.name}</option>`).join('')}</select></label>
+    <label>ยี่ห้อ<input id="f-brand" list="brandList" required placeholder="เช่น สไปรท์"><datalist id="brandList">${brands.map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
+    <label>ชื่อสินค้า (ไม่บังคับ)<input id="f-name" placeholder="เช่น สไปรท์ มะนาว"></label>
+    <label>ขนาด<input id="f-size" required placeholder="เช่น 500 มล."></label>
+    <label>บรรจุภัณฑ์<select id="f-pack">${PACKS.map(x => `<option>${x}</option>`).join('')}</select></label>
+    <label>พลาสติก (กรัม)<input id="f-plastic" type="number" min="0" value="10"></label>
+    <label>โซน<input id="f-zone" list="zoneList" required value="ตู้แช่ A"><datalist id="zoneList">${Object.keys(ZONES).map(z => `<option value="${esc(z)}">`).join('')}</datalist></label>
+    <label>แถว<input id="f-row" type="number" min="1" value="1" required></label>
+    <label>ชั้น<input id="f-shelf" type="number" min="1" value="1" required></label>
+    <div class="row full"><button class="btn" type="submit">เพิ่มตัวเลือก</button><button class="btn ghost" type="button" data-act="closeForm">ยกเลิก</button></div></form>`;
+}
+
+/* Floor plan in a 360 x 240 box. Cold wall along the top, snack island in the middle, door bottom left, cashier bottom right. */
+const ZONES = {
+  'ตู้แช่ A': {x:10, y:12, w:130, h:38, aisle:76},
+  'ตู้แช่ B': {x:148, y:12, w:96, h:38, aisle:76},
+  'ตู้แช่ C': {x:252, y:12, w:98, h:38, aisle:76},
+  'ชั้นขนม D': {x:90, y:104, w:180, h:34, aisle:76},
+  'ชั้นอาหาร E': {x:90, y:152, w:150, h:36, aisle:145},
+  'ตู้ไอศกรีม F': {x:160, y:194, w:90, h:36, aisle:191}
+};
+const DOOR = {x:70, y:226};
+
+function mapHtml() {
+  const sel = S.products.find(p => p.id === S.open);
+  const z = sel && ZONES[sel.zone];
+  let route = '', pin = '';
+  if (z) {
+    const px = Math.round(z.x + (sel.shelf - 0.5) / Math.max(4, sel.shelf) * z.w);
+    const py = z.y + z.h - 12;
+    route = `<polyline class="route" points="${DOOR.x},${DOOR.y} ${DOOR.x},${z.aisle} ${px},${z.aisle} ${px},${py}"/>`;
+    pin = `<circle class="pin" cx="${px}" cy="${py}" r="7"/>`;
+  }
+  const zones = Object.entries(ZONES).map(([n, r]) => {
+    const on = (sel && sel.zone === n) || S.zone === n;
+    return `<g data-zone="${esc(n)}" tabindex="0" role="button" aria-label="โซน ${esc(n)}"><rect class="z${on ? ' on' : ''}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4"/><text class="${on ? 'on-t' : ''}" x="${r.x + r.w / 2}" y="${r.y + 13}" text-anchor="middle">${esc(n)}</text></g>`;
+  }).join('');
+  const cap = sel
+    ? (z ? `เส้นทางไป ${esc(sel.name)} ${esc(sel.size)} · ${loc(sel)}` : `โซน ${esc(sel.zone)} ยังไม่มีบนแผนที่จำลอง`)
+    : 'เลือกสินค้าในรายการเพื่อดูเส้นทางจากประตูร้าน หรือแตะโซนเพื่อกรองรายการ';
+  const clear = S.zone ? `<button class="linkbtn" data-act="clearZone">ดูทุกโซน (กำลังกรอง ${esc(S.zone)})</button>` : '';
+  return `<section class="panel"><h2>แผนที่ร้าน (จำลอง)</h2>
+    <svg class="map" viewBox="0 0 360 240" role="img" aria-label="แผนที่ร้านจำลอง">
+      <rect class="wall" x="4" y="4" width="352" height="232" rx="6"/>
+      ${zones}
+      <rect class="cash" x="262" y="190" width="88" height="34" rx="4"/><text x="306" y="211" text-anchor="middle">แคชเชียร์</text>
+      <rect class="door" x="44" y="233" width="52" height="6" rx="2"/><text x="104" y="229">ประตูร้าน</text>
+      ${route}${pin}
+    </svg>
+    <div class="map-cap"><span>${cap}</span>${clear}</div></section>`;
+}
+
+function customer() {
+  const brands = [...new Set(S.products.filter(p => !S.cat || p.cat === S.cat).map(p => p.brand))];
+  const list = filtered();
+  return `<div class="search"><input id="q" type="search" value="${esc(S.q)}" placeholder="ค้นหาสินค้า เช่น โค้ก แฟนต้า นม" aria-label="ค้นหาสินค้า"></div>
+    <div><div class="label">หมวดหมู่</div><div class="chips">
+      <button class="chip" data-cat="" aria-pressed="${!S.cat}">ทั้งหมด</button>
+      ${CATS.map(c => `<button class="chip" data-cat="${c.id}" aria-pressed="${S.cat === c.id}">${c.name}</button>`).join('')}</div></div>
+    <div><div class="label">ตัวเลือก${S.cat ? 'ใน' + catName(S.cat) : ''}</div><div class="chips">
+      <button class="chip" data-brand="" aria-pressed="${!S.brand}">ทั้งหมด</button>
+      ${brands.map(b => `<button class="chip" data-brand="${esc(b)}" aria-pressed="${S.brand === b}">${esc(b)}</button>`).join('')}
+      <button class="chip add" data-act="openForm">+ เพิ่มตัวเลือก</button></div></div>
+    ${S.form ? formHtml() : ''}
+    ${mapHtml()}
+    <div class="list">${list.length ? list.map(itemHtml).join('') : '<div class="empty">ไม่พบสินค้าที่ค้นหา ลองเปลี่ยนคำค้นหรือหมวดหมู่</div>'}</div>`;
+}
+
+function staff() {
+  const alerts = S.products.filter(p => p.status === 'backroom');
+  const low = S.products.filter(p => p.status === 'low');
+  const top = S.products.map(p => ({p, n: S.counts[p.id] || 0})).sort((a,b) => b.n - a.n).slice(0,6);
+  const max = Math.max(1, ...top.map(t => t.n));
+  return `<section class="panel"><h2>Smart Refill Alert</h2>
+      <p class="sub">มีของในสต็อกแต่ยังไม่ขึ้นชั้นวาง</p>
+      ${alerts.length ? alerts.map(p => `<div class="alert-row"><div><div class="name">${esc(p.name)}<small>${esc(p.size)}</small></div><div class="loc">เติมที่ ${loc(p)}</div></div><button class="btn" data-refill="${p.id}">เติมแล้ว</button></div>`).join('') : '<div class="empty">ตอนนี้ไม่มีรายการรอเติม</div>'}
+      ${low.length ? `<p class="sub" style="margin-top:10px">เหลือน้อยบนชั้น: ${low.map(p => esc(p.name + ' ' + p.size)).join(', ')}</p>` : ''}</section>
+    <section class="panel"><h2>Search Demand Analytics</h2>
+      <p class="sub">สินค้าที่ลูกค้าเปิดดูบ่อย (ตัวอย่าง นับเพิ่มเมื่อเปิดดูสินค้า)</p>
+      ${top.map(t => `<div class="bar-row"><span class="t">${esc(t.p.name)} ${esc(t.p.size)}</span><span class="bar"><i style="width:${Math.round(t.n / max * 100)}%"></i></span><span class="n">${t.n}</span></div>`).join('')}</section>`;
+}
+
+function render() {
+  const focused = document.activeElement && document.activeElement.id === 'q';
+  const pos = focused ? document.activeElement.selectionStart : 0;
+  $('#app').innerHTML = S.view === 'customer' ? customer() : staff();
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === S.view));
+  if (focused) { const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }
+}
+
+document.addEventListener('click', (e) => {
+  const zg = e.target.closest('[data-zone]');
+  if (zg) { S.zone = S.zone === zg.dataset.zone ? '' : zg.dataset.zone; S.cat = ''; S.brand = ''; S.open = null; render(); return; }
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.view) { S.view = t.dataset.view; }
+  else if (t.dataset.cat !== undefined) { S.cat = t.dataset.cat; S.brand = ''; S.open = null; }
+  else if (t.dataset.brand !== undefined) { S.brand = t.dataset.brand; S.open = null; }
+  else if (t.dataset.open) {
+    const id = Number(t.dataset.open);
+    if (S.open === id && t.classList.contains('item-head')) S.open = null;
+    else {
+      S.open = id; S.counts[id] = (S.counts[id] || 0) + 1; persist();
+      if (!filtered().some(x => x.id === id)) {
+        const pp = S.products.find(x => x.id === id);
+        S.zone = ''; S.brand = ''; S.q = '';
+        if (pp && S.cat && pp.cat !== S.cat) S.cat = pp.cat;
+      }
     }
-    $("shelf").innerHTML = sh;
-
-    Object.keys(ZONES).forEach(function (k) {
-      var on = k === p[3];
-      $("z" + k).setAttribute("class", "z" + (on ? " on" : ""));
-      $("l" + k).setAttribute("class", "zl" + (on ? " on" : ""));
-    });
-
-    var old = $("route"), pts = z.r.map(function (a) { return a.join(","); }).join(" ");
-    var fresh = old.cloneNode(false);
-    fresh.setAttribute("points", pts);
-    old.parentNode.replaceChild(fresh, old);
-
-    $("pin").setAttribute("transform", "translate(" + (z.x + z.w / 2) + " " + (z.y + z.h / 2) + ")");
-    renderReport();
   }
-
-  function renderReport() {
-    var b = $("report"), done = !!reported[sel];
-    b.setAttribute("aria-pressed", done ? "true" : "false");
-    b.textContent = done ? "ขอบคุณ แจ้งว่าตำแหน่งไม่ตรงแล้ว" : "ตำแหน่งไม่ตรง? แจ้งพนักงาน";
+  else if (t.dataset.refill) {
+    const p = S.products.find(x => x.id === Number(t.dataset.refill));
+    if (p) { p.status = 'ok'; p.qty = 12; persist(); }
   }
+  else if (t.dataset.act === 'openForm') S.form = true;
+  else if (t.dataset.act === 'closeForm') S.form = false;
+  else if (t.dataset.act === 'clearZone') S.zone = '';
+  else return;
+  render();
+});
 
-  function renderList() {
-    var q = norm(query), rows = P.filter(function (p) {
-      if (cat !== "ทั้งหมด" && p[2] !== cat) return false;
-      if (!q) return true;
-      return norm(p[0] + p[1] + p[2]).indexOf(q) !== -1;
-    });
-    var total = rows.length, trimmed = false;
-    if (!q && cat === "ทั้งหมด" && !showAll && total > START) { rows = rows.slice(0, START); trimmed = true; }
+document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; S.open = null; render(); } });
 
-    var el = $("list"); el.innerHTML = "";
-    if (!rows.length) {
-      var d = document.createElement("div"); d.className = "empty";
-      d.textContent = "ไม่พบ \"" + query + "\" ในข้อมูลตัวอย่าง ลองพิมพ์คำที่สั้นลง หรือเลือกหมวดหมู่ด้านบน";
-      el.appendChild(d); return;
-    }
-    rows.forEach(function (p) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "item";
-      b.setAttribute("aria-pressed", p[0] === sel ? "true" : "false");
-      var left = document.createElement("span");
-      var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p[0];
-      var ct = document.createElement("span"); ct.className = "ct"; ct.textContent = p[2];
-      left.appendChild(nm); left.appendChild(ct);
-      var c = document.createElement("span"); c.className = "code"; c.textContent = code(p);
-      b.appendChild(left); b.appendChild(c);
-      b.addEventListener("click", function () {
-        sel = p[0]; showSelected(); renderList();
-        if (window.matchMedia("(max-width: 819px)").matches) {
-          $("mapcard").scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      });
-      el.appendChild(b);
-    });
-    if (trimmed) {
-      var m = document.createElement("button");
-      m.type = "button"; m.className = "more"; m.textContent = "ดูสินค้าทั้งหมด (" + total + " รายการ)";
-      m.addEventListener("click", function () { showAll = true; renderList(); });
-      el.appendChild(m);
-    }
-  }
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'addForm') return;
+  e.preventDefault();
+  const v = (id) => $('#' + id).value.trim();
+  const brand = v('f-brand');
+  const id = Math.max(999, ...S.products.map(p => p.id)) + 1;
+  S.products.push({id, cat:v('f-cat'), brand, name:v('f-name') || brand, size:v('f-size'), pack:v('f-pack'),
+    plastic:Number(v('f-plastic')) || 0, zone:v('f-zone'), row:Number(v('f-row')) || 1, shelf:Number(v('f-shelf')) || 1,
+    status:'ok', qty:10, expiry:60});
+  S.cat = v('f-cat'); S.brand = brand; S.form = false; S.open = id;
+  persist(); render();
+});
 
-  function renderChips() {
-    var c = $("chips"); c.innerHTML = "";
-    CATS.forEach(function (name) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "chip"; b.textContent = name;
-      b.setAttribute("aria-pressed", name === cat ? "true" : "false");
-      b.addEventListener("click", function () { cat = name; renderChips(); renderList(); });
-      c.appendChild(b);
-    });
-  }
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-zone]')) e.target.dispatchEvent(new MouseEvent('click', {bubbles:true}));
+});
 
-  $("q").addEventListener("input", function (e) { query = e.target.value; renderList(); });
-  $("report").addEventListener("click", function () {
-    reported[sel] = !reported[sel];
-    try { localStorage.setItem("fif-reported", JSON.stringify(reported)); } catch (e) {}
-    renderReport();
-  });
-
-  buildMap(); renderChips(); renderList(); showSelected();
-})();
+render();
 </script>
 
 </body></html>
